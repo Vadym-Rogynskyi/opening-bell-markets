@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Opening Bell — Markets Live</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a graphics-desk explainer — calm, exact, the finding first.
+   IDEA: an exchange-floor world clock that tells you who is trading this second.
+   PICTURE: a live 3D dotted globe lit by the real sun, exchanges glowing when open.
+   COLOUR and TYPE: white / ink #101418, one warm-yellow slab for the key figure; Manrope.
+   LAYOUT: globe at the very top, finding beneath, then the 24h ribbon, the board, the method. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--slate:light-dark(#5b6672,#9aa5b1);--line:light-dark(#e3e7eb,#26303a);--soft:light-dark(#f4f6f8,#161d24);--y:#ffd84a;--yink:#101418;--closed:light-dark(#c3cad1,#3a4652)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.fig{position:relative;min-height:340px}.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+h1,h2{font-weight:800;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:10px}
+p{margin:0 0 12px;max-width:68ch}
+.muted{color:var(--slate)}.small{font-size:13px}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:18px;padding:10px max(5vw,16px);flex-wrap:wrap}
+.brand{font-weight:800;font-size:18px;display:flex;align-items:center;gap:8px;margin-right:auto}
+.bell{width:12px;height:12px;border-radius:50%;background:var(--y);box-shadow:0 0 0 3px color-mix(in srgb,var(--y) 35%,transparent)}
+nav a{color:var(--ink);text-decoration:none;font-weight:500;font-size:15px;padding:10px 2px}
+nav a:hover{text-decoration:underline}
+#clock{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.globe{min-height:clamp(360px,62vh,640px);touch-action:pan-y;cursor:grab}
+.globe:active{cursor:grabbing}
+.legend{position:absolute;left:0;bottom:0;display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--slate);pointer-events:none}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.hint{position:absolute;right:0;bottom:0;font-size:13px;color:var(--slate);pointer-events:none}
+.finding{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:center;margin-top:18px}
+.slab{background:var(--y);color:var(--yink);padding:14px 22px 10px;border-radius:4px;text-align:center}
+.slab b{display:block;font-size:clamp(64px,10vw,112px);line-height:.95;font-weight:800;font-variant-numeric:tabular-nums}
+.slab span{font-size:14px;font-weight:700}
+#sub{font-size:17px;margin-top:12px}
+.scrub{margin-top:22px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:14px 16px;border:1px solid var(--line);border-radius:6px;background:var(--soft)}
+.scrub label{font-weight:700;font-size:15px}
+.scrub input{flex:1 1 220px;accent-color:#101418;height:44px}
+:root[data-theme=dark] .scrub input{accent-color:var(--y)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .scrub input{accent-color:var(--y)}}
+#when{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap;min-width:12ch}
+button{font:inherit;font-weight:700;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+button[disabled]{opacity:.4;cursor:default}
+.alt{background:var(--soft);border-block:1px solid var(--line)}
+.dens{min-height:150px;margin:14px 0 6px}
+.tl{margin-top:18px}
+.tlrow{display:grid;grid-template-columns:9.5em minmax(0,1fr);align-items:center;min-height:34px;border-top:1px solid var(--line)}
+.tlrow .nm{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:10px}
+.tlrow .nm small{font-weight:500;color:var(--slate)}
+.track{position:relative;height:34px}
+.seg{position:absolute;top:9px;height:16px;border-radius:3px;background:var(--closed)}
+.tnote{position:absolute;top:8px;left:8px;font-size:13px;color:var(--slate);white-space:nowrap}
+.seg.on{background:var(--y);box-shadow:inset 0 0 0 1px #101418}
+.ticks{position:relative;height:22px;font-size:13px;color:var(--slate)}
+.ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.tlbody{position:relative;margin-bottom:24px}
+.nowline{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);pointer-events:none}
+.nowline::after{content:'now';position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:700;background:var(--ink);color:var(--bg);padding:0 5px;border-radius:3px}
+table{width:100%;border-collapse:collapse;margin-top:16px}
+th{text-align:left;font-size:13px;color:var(--slate);font-weight:700;padding:8px 10px;border-bottom:2px solid var(--ink)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:99px;white-space:nowrap}
+.p-open{background:var(--y);color:#101418}.p-lunch{box-shadow:inset 0 0 0 2px var(--y)}.p-closed{background:var(--line);color:var(--ink)}
+tr.sel td{background:color-mix(in srgb,var(--y) 16%,transparent)}
+.show{min-height:36px;padding:0 12px;font-size:13px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px 40px;margin-top:10px}
+.cols h3{font-size:17px;margin:0 0 6px}
+footer{border-top:1px solid var(--line)}
+footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
+a{color:inherit}
+@media(max-width:600px){.hint{display:none}.globe{min-height:340px}.finding{grid-template-columns:1fr}.slab{justify-self:start}.tlrow{grid-template-columns:5.2em minmax(0,1fr)}.tlrow .nm small{display:none}nav a.opt{display:none}
+table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--slate)}.stack td:empty{display:none}.stack tr{border-bottom:1px solid var(--line)}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+
+<nav><div class="wrap">
+  <div class="brand"><span class="bell"></span>Opening Bell</div>
+  <a href="#ribbon">24-hour ribbon</a><a href="#board">Board</a><a class="opt" href="#method">Method</a>
+  <span id="clock" aria-live="off"></span>
+</div></nav>
+
+<section class="band" style="padding-bottom:20px"><div class="wrap">
+  <div class="fig globe" id="gfig">
+    <canvas id="globe" aria-label="Globe showing daylight and which stock exchanges are open"></canvas>
+    <div class="legend"><span><i style="background:var(--y);box-shadow:0 0 0 1.5px #101418"></i>Open</span><span><i style="box-shadow:inset 0 0 0 2px var(--y)"></i>Lunch break</span><span><i style="background:var(--closed)"></i>Closed</span></div>
+    <div class="hint">Drag to spin · lit by the real sun</div>
+  </div>
+  <div class="finding">
+    <div class="slab"><b id="nOpen">–</b><span id="nOf">of 17 open</span></div>
+    <div>
+      <h1 id="headline">Checking which of the world's stock markets are trading…</h1>
+      <p id="sub" class="muted"></p>
+    </div>
+  </div>
+  <div class="scrub">
+    <label for="t">Time machine</label>
+    <input type="range" id="t" min="-96" max="192" step="1" value="0" aria-describedby="when">
+    <span id="when">Live</span>
+    <button id="live" class="ghost" disabled>Back to live</button>
+  </div>
+</div></section>
+
+<section class="band alt" id="ribbon"><div class="wrap">
+  <h2 id="ribH">How the trading day follows the sun</h2>
+  <p class="muted">Each bar is a regular trading session, drawn in your local time (<span id="tzName"></span>). Yellow bars are trading at the moment shown.</p>
+  <div class="fig dens"><svg id="dens" role="img" aria-label="Number of markets open through the day"></svg></div>
+  <p id="peak" class="small muted"></p>
+  <div class="tl">
+    <div class="tlrow" style="border:0"><div></div><div class="ticks" id="ticks"></div></div>
+    <div class="tlbody" id="tlbody"></div>
+  </div>
+</div></section>
+
+<section class="band" id="board"><div class="wrap">
+  <h2>The board</h2>
+  <p class="muted">Every exchange, its local clock, and the next bell. Countdowns update every second.</p>
+  <div class="scroll"><table class="stack" id="tbl">
+    <thead><tr><th>Exchange</th><th>City</th><th>Local time</th><th>Status</th><th>Next bell</th><th>Hours (local)</th><th></th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+</div></section>
+
+<section class="band alt" id="method"><div class="wrap">
+  <h2>How it works, and what it leaves out</h2>
+  <div class="cols">
+    <div><h3>Fully automated</h3><p>Nothing here is typed in by hand each day. The page reads your device clock, converts it into each exchange's time zone (daylight saving included), and works out every open, close and lunch break on its own. The globe's day and night come from a solar-position formula, so the shadow line is where it really is right now.</p></div>
+    <div><h3>What counts as open</h3><p>Only the regular trading session is shown: no pre-market, after-hours, or opening and closing auctions outside it. Tokyo, Shanghai, Hong Kong and Singapore pause for lunch. Riyadh trades Sunday to Thursday. São Paulo's close moves with U.S. daylight saving: 18:00 in the northern winter, 17:00 in summer.</p></div>
+    <div><h3>Holidays</h3><p>NYSE and Nasdaq holidays and 1:00 p.m. early closes for 2026 and 2027 are built in, from NYSE's published calendar. Other exchanges' national holidays are not included, so on those days the board may show a market as open when it is closed.</p></div>
+  </div>
+  <p class="small muted" style="margin-top:18px">Sources: <a href="https://www.nyse.com/markets/hours-calendars">NYSE holidays and trading hours</a> · <a href="https://www.b3.com.br/en_us/">B3 circular 050/2026-VNC</a> · each exchange's published trading hours. Informational only, not trading advice.</p>
+</div></section>
+
+<footer class="band" style="padding-block:24px"><div class="wrap small muted">
+  <span>Opening Bell — designed and built by Vadym Rogynskyi</span>
+  <span>Data computed in your browser · no tracking</span>
+</div></footer>
+
+<script>
+{
+const LAND="////////+f//H/7////wP/7//8D/yv//f8D/If///x/w/wP/////Afx/AP////8H4P8fwP////8HAIj/APz/////AQBAwAD4/////z8AAAA8APz/v////wAAAIABAPD/z///HwAAAAAEAADA//n//wEAAAAAAAAAAPDH//8DAAAAAAABAAAAYAAg8wAAAAAAABAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAHAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4BAAAAAAAAAAAAAAAAAAAAAAAAAABwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOABAAAAAAAAAAABAAAAAAAAAAAAAAAAAHwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB4AAAAAAAAAAAAAAAAAAAAABgAAAAAAAAAwA8AAAAAAAAAAAAAAAAAAAAABgAAAAAAAACADwAAAAAAAAAAAAAAAAAAgABgAAAAAAAAAAD8AAAAAAAAAAAAAAAAAAAAYABgAAAAAAAAAAD4AwAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAAAAAAAMAAAAAAAAAgP8BAAAAAAAAAAAAAAAAAADABwAwAAAAAAAAAADwPwAAAAAAAAAAAAAAAAAAAPAHAAQAAAAAAAAAAPA/AAAAAAAAAAAAAAAAAAAA4B8AAAAAAAAAAAAAgP8GAAAAAAAYAAAAAAAAADgA/QcAAAAAAAAAAAAAgP8PAAAAAAD4AwAAAAAAAOAD/h8AAAAAAAAAAAAAAPx/AAAAAACAfwAAAAAAAAD+8/8HAAAAAAAAAAAAAAD/PwAAAAAA4D8AAAAAAAAA////AwAAAAAAAAAAAAAA/v8AAAAAAMD/AAAAAAAAAPj//x8AAAAAAAAAAAAAAOD/HwAAAAAA/D8AAAAAAAAA////BwAAAAAAAAAAAAAA8P8PAAAAAAD+PwAAAAAAAAD///8PAAAAAAAAAAAAAADA/z8AAAAAAPD/AQAAAAAAAPj//38AAAAAAAAAAAAAAAD4/w8AAAAAAP7/wAEAAAAAAP7//x8AAAAAAAAAAAAAAAD4/38AAAAAAP7/wQMAAAAAAPz//z8AAAAAAAAAAAAAAADw//8DAAAAAPj/Bw4AAAAAAMD//38ACAAAAAAAAAAAAAAA//9/AAAAAID/f8ABAAAAAADg//8fAAEAAAAAAAAAAAAAgP//PwAAAADA/3/AAQAAAAAAAP//BwAAAAAAAAAAAAAAAID//38AAAAAwP//gQcAAAAAAAD8/w8AABAAAAAAAAAAAAAA////AwAAAAD+/z88AAAAAAAAgP/zAAAAAgAAAAAAAAAAAPj//38AAAAAwP//DwYAAAAAAADgPxwAAAAAAAAAAAAAAAAA////HwAAAADg//8HAgAAAAAAAGAfDgAAAAAAAAAAAAAAAAD///8/AAAAAMD//wcAAAAAAAAAAD4MAAAAAAAAAAAAAAAAAP////8AAAAAAP//HwAAAAAAAAAAIBAAAAAAAAAAAAAAAAAA/P///wcAAAAA/P9/AAAAAAAAAAAAACBAAAAAAAAAAAAAAADg////fwAAAADg//8DAAAAAAAAACAAiAEAAAAAAAAAAAAAAAD+////DwAAAAD8/38AAAAAAACAAwDgGSAAAAAAAAAAAAAAAOD/////AQAAAID//w8AAAAAAAAmAAD4AwMAAAAAAAAAAAAAAPj///9/AAAAAOD//wcAAAAAAIAACAD8GAAAAAAAAAAAAAAAAPz///8PAAAAAPD//wMAAAAAAHAACMA/GAAAAAAAAAAAAAAAAPz///8DAAAAAPz//wMAAAAAAHh4CrMPAAAAAAAAAAAAAAAAAP7//z8AAAAAAP7//wcAAAAAADh8BhABAAAAAAAAAAAAAAAAAPz//wcAAAAAAP7//w8AAAAAABz+AAEAAAAAAAAAAAAAAAAAAPz//wMAAAAAAPz//x8AAAAAAA7+PAEAAAAAAAAAAAAAAAAAAPj//wMAAAAAAPz//z8AAAAAABb4AAAAAAAAAAAAAAAAAAAAAPD//wEAAAAAAPz///8AAAAAABvgAAAAAAAAAAAAAAAAAAAAAPD//wAAAAAIwP////8AAAAAwAzgAAAAAAAAAAAAAAAAAAAAAPj/HwAAAAD/8f///38AAAAAAANgEAAAAAAAAAAAAAAAAAAAAP7/AQAAAOD//////z8AAMAAQAAABAAAAAAAAAAAAAAAAAAAmP8fAAAAAPz//////w8AABAACADAAQAAAAAAAAAAAAAAAADA5P4BAAAAwP///////wEAYAEAEEAAAAAAAAAAAAAAAAAAAAAGfhAAAAAA/v////9/HgAABwDEATQAAAAAAAAAAAAAAAAAABhAAAAAAAD8//////8BAAA8AJAfAAAAAAAAAAAAAAAAAAAAeAAAAAAAAPj//////wUAADwAoB8AAAAAAAAAAAAAAAAAAAB/AAAAAAAA/P////9/PgAAPgD4DyAAAAAAAAAAAAAAAAAAyB8AAAAAAAD+/////88/AMAHAP4BBAAAAAAAAAAAAAAAAOA/AAAAAAAA4P////9//AcA/AD8B2AAAAAAAAAAAAAAAADg/wF7AgAAAAD///////F/APAP8B8AAQAAAAAAAIAAAAAA4A8HwAAAAAAA///////5/wD4H/jPAAAAAAAAAAAAAAAAAPCDAwMAAAAAwP////8//z8A/o//EwAAAAAAAAAAAAAAAAA/ABgAAAAAAPz/////+/8H/P/7/wMAAAAAAAAAAAAAAID8AQAAAAAAAOD/////5/8P+P///z8CAAAAAAAAAAAAAAD8AYAAAAAAAOD/////+x8B/v///z8BAAAAAAAAAAAAAMB/AAQAAAAAAPz///+f/8P//////wcAAAAAAAAAAAAAYP8BEAAAAAAA4P///3//o///////DwAAAAAAAAAAAACg/wMQAAAAAADA///////8//////8PAAAAAAAAAAAAAPT/CQMAAAAAAPD/////z////////wAAAAAAAAAAAADQ//8PAAAAAADg///8//////////8AAAAAAAAAAAAA+P//BwAAAAAA8P8PA/z///////8PBAAAAAAAAAAAwP///wAAAAAAgP8PAPD///////8fOAAAAAAAAAAA8P///wEAAAAAgP8DAPj///////8DPAAAAAAAAAAA////PwAAAAAAyD8AwP///////x+GAwAAAAAAAAD+//8/AAAAAAA6OCH+f/7/////H8MBAAAAAAAAwP///w8AAAAA4AcA8//j/////x8OCAAAAAAAAID///8fAAAAAOAHgfn/8f////9fAwYAAAAAAADw////BwAAAAB8ELv+H///////HhAAAAAAAADg////HwAAAAD80fwIz///////DwQAAAAAAAD8////AwAAAMBf5gd8/v//////4QAAAAAAAPD///8vAAAAAPz7B5////////8IAAAAAAAA/////w8AAADg/z/5+P//////AwAAAAAAAP///98BAAAA+P///v//////fwIAAAAAAOD///+HAwAA8P///////////wEAAAAAAPz///9lAAAA+P//////////LwAAAAAA8P///78AAADu//////////8XAAAAAAD+///+DwAA6P7/////////PxAAAAAA//9//wcAADT//////////wECAAAA+P//+R8AAFCI/v//////fwADAAgA/v8f/gEAAAbC////////AxwAQAH+/w/8AQAAhub///////8ABwAY8P9/4A8AABAY////////AQIAPvz/H3gBAADg4////////xMA/P//P3AAAwDg+f//////fzzA////wwEcAMDn////////P8j///+AggMA8P7///////8T////78EDB3Dv///////f/f//Hw4fDuDO//////8//v//x/EDAP719////z/+/+Vi+AOAP/j+////4Oc94fgPAA/o////Dwzg6cN/AAjI//9/AAB+PfgHACDq/zgAAIwd/AEACP6LAABACPwDAAQ+AAAAXuAfABB4EAAAMP+BAIAAAAD0fyAACAAAcH4wgAAAAPsBggAA8AcAAACAAQAAAAAAAAAAAAA=";
+const H=[ /* [date, name] NYSE + Nasdaq full closures */
+["2026-01-01","New Year's Day"],["2026-01-19","Martin Luther King Jr. Day"],["2026-02-16","Washington's Birthday"],["2026-04-03","Good Friday"],["2026-05-25","Memorial Day"],["2026-06-19","Juneteenth"],["2026-07-03","Independence Day (observed)"],["2026-09-07","Labor Day"],["2026-11-26","Thanksgiving Day"],["2026-12-25","Christmas Day"],
+["2027-01-01","New Year's Day"],["2027-01-18","Martin Luther King Jr. Day"],["2027-02-15","Washington's Birthday"],["2027-03-26","Good Friday"],["2027-05-31","Memorial Day"],["2027-06-18","Juneteenth (observed)"],["2027-07-05","Independence Day (observed)"],["2027-09-06","Labor Day"],["2027-11-25","Thanksgiving Day"],["2027-12-24","Christmas Day (observed)"]];
+const USH=new Map(H),USE={"2026-11-27":780,"2026-12-24":780,"2027-11-26":780};
+const S=(a,b)=>[a*60,b*60];
+const X=[
+{id:"asx",n:"ASX",c:"Sydney",lat:-33.865,lon:151.209,tz:"Australia/Sydney",s:[S(10,16)]},
+{id:"jpx",n:"JPX",c:"Tokyo",lat:35.682,lon:139.776,tz:"Asia/Tokyo",s:[S(9,11.5),S(12.5,15.5)]},
+{id:"krx",n:"KRX",c:"Seoul",lat:37.524,lon:126.926,tz:"Asia/Seoul",s:[S(9,15.5)]},
+{id:"sse",n:"SSE",c:"Shanghai",lat:31.236,lon:121.505,tz:"Asia/Shanghai",s:[S(9.5,11.5),S(13,15)]},
+{id:"hkex",n:"HKEX",c:"Hong Kong",lat:22.283,lon:114.158,tz:"Asia/Hong_Kong",s:[S(9.5,12),S(13,16)]},
+{id:"sgx",n:"SGX",c:"Singapore",lat:1.279,lon:103.85,tz:"Asia/Singapore",s:[S(9,12),S(13,17)]},
+{id:"nse",n:"NSE India",c:"Mumbai",lat:19.06,lon:72.861,tz:"Asia/Kolkata",s:[S(9.25,15.5)]},
+{id:"tad",n:"Tadawul",c:"Riyadh",lat:24.713,lon:46.675,tz:"Asia/Riyadh",s:[S(10,15)],we:[5,6]},
+{id:"jse",n:"JSE",c:"Johannesburg",lat:-26.106,lon:28.056,tz:"Africa/Johannesburg",s:[S(9,17)]},
+{id:"six",n:"SIX Swiss",c:"Zurich",lat:47.377,lon:8.54,tz:"Europe/Zurich",s:[S(9,17.5)]},
+{id:"xetra",n:"Xetra",c:"Frankfurt",lat:50.115,lon:8.682,tz:"Europe/Berlin",s:[S(9,17.5)]},
+{id:"enx",n:"Euronext",c:"Paris",lat:48.869,lon:2.341,tz:"Europe/Paris",s:[S(9,17.5)]},
+{id:"lse",n:"LSE",c:"London",lat:51.515,lon:-0.099,tz:"Europe/London",s:[S(8,16.5)]},
+{id:"b3",n:"B3",c:"São Paulo",lat:-23.546,lon:-46.634,tz:"America/Sao_Paulo",s:"b3"},
+{id:"tsx",n:"TSX",c:"Toronto",lat:43.648,lon:-79.381,tz:"America/Toronto",s:[S(9.5,16)]},
+{id:"nas",n:"Nasdaq",c:"New York",lat:40.757,lon:-73.986,tz:"America/New_York",s:[S(9.5,16)],us:1},
+{id:"nyse",n:"NYSE",c:"New York",lat:40.707,lon:-74.011,tz:"America/New_York",s:[S(9.5,16)],us:1}];
+const $=id=>document.getElementById(id);
+const fmtCache={};
+const ff=tz=>fmtCache[tz]||(fmtCache[tz]=new Intl.DateTimeFormat("en-US",{timeZone:tz,hourCycle:"h23",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"}));
+function parts(t,tz){const o={};for(const p of ff(tz).formatToParts(t))o[p.type]=p.value;return{y:+o.year,m:+o.month,d:+o.day,h:+o.hour%24,mi:+o.minute,s:+o.second}}
+function off(t,tz){const p=parts(t,tz);return Date.UTC(p.y,p.m-1,p.d,p.h,p.mi,p.s)-Math.floor(t/1000)*1000}
+function z2u(y,m,d,min,tz){const g=Date.UTC(y,m-1,d,0,min);let t=g-off(g,tz);return g-off(t,tz)}
+const iso=(y,m,d)=>y+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0");
+const localTZ=Intl.DateTimeFormat().resolvedOptions().timeZone;
+const tShort=new Intl.DateTimeFormat(undefined,{hour:"numeric",minute:"2-digit"});
+const tDay=new Intl.DateTimeFormat(undefined,{weekday:"short",hour:"numeric",minute:"2-digit"});
+const tFull=new Intl.DateTimeFormat(undefined,{weekday:"long",month:"long",day:"numeric",hour:"numeric",minute:"2-digit"});
+/* sessions in UTC for each exchange, for local days around time t */
+function sessions(x,t){
+  const p=parts(t,x.tz),out=[];
+  for(let k=-2;k<=9;k++){
+    const dt=new Date(Date.UTC(p.y,p.m-1,p.d+k)),y=dt.getUTCFullYear(),m=dt.getUTCMonth()+1,d=dt.getUTCDate(),wd=dt.getUTCDay(),key=iso(y,m,d);
+    if((x.we||[0,6]).includes(wd))continue;
+    if(x.us&&USH.has(key))continue;
+    let ss=x.s;
+    if(ss==="b3"){const noon=Date.UTC(y,m-1,d,16);ss=[[600,off(noon,"America/New_York")===-4*3600e3?1020:1080]]}
+    ss.forEach(([a,b])=>{if(x.us&&USE[key])b=Math.min(b,USE[key]);out.push({a:z2u(y,m,d,a,x.tz),b:z2u(y,m,d,b,x.tz),day:key})});
+  }
+  return out;
+}
+function status(x,t){
+  const ss=sessions(x,t),p=parts(t,x.tz),today=iso(p.y,p.m,p.d);
+  const cur=ss.find(s=>t>=s.a&&t<s.b),next=ss.find(s=>s.a>t);
+  if(cur)return{k:"open",until:cur.b,ss,label:"Open",nextTxt:"closes in"};
+  const lunch=next&&ss.some(s=>s.day===today&&s.b<=t)&&next.day===today;
+  if(lunch)return{k:"lunch",until:next.a,ss,label:"Lunch break",nextTxt:"reopens in"};
+  const wd=new Date(Date.UTC(p.y,p.m-1,p.d)).getUTCDay();
+  let label="Closed";
+  if(x.us&&USH.has(today))label="Closed · "+USH.get(today);
+  else if((x.we||[0,6]).includes(wd))label="Closed · weekend";
+  return{k:"closed",until:next?next.a:null,ss,label,nextTxt:"opens in"};
+}
+function dur(ms){if(ms==null)return"—";const s=Math.max(0,Math.round(ms/1000)),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),sec=s%60;
+  if(d)return d+"d "+h+"h";if(h)return h+"h "+String(m).padStart(2,"0")+"m";return m+"m "+String(sec).padStart(2,"0")+"s"}
+const hm=min=>{const h=Math.floor(min/60),m=min%60;return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")};
+const words=["Zero","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","All seventeen"];
+/* sun */
+function sun(t){const d=t/864e5-10957.5,r=Math.PI/180,g=(357.529+.98560028*d)*r,q=280.459+.98564736*d,L=(q+1.915*Math.sin(g)+.02*Math.sin(2*g))*r,e=(23.439-3.6e-7*d)*r;
+  const ra=Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L))/r,dec=Math.asin(Math.sin(e)*Math.sin(L))/r,gmst=(18.697374558+24.06570982441908*d)%24;
+  let lon=ra-gmst*15;lon=((lon+540)%360)-180;return{lat:dec,lon}}
+/* land dots */
+const bin=atob(LAND),dots=[];let bi=0;const STEP=1.25,R2=Math.PI/180;
+for(let lat=-88;lat<=88;lat+=STEP){const n=Math.max(1,Math.round(360/STEP*Math.cos(lat*R2)));for(let i=0;i<n;i++,bi++){if(bin.charCodeAt(bi>>3)>>(bi&7)&1){const lon=-180+(i+.5)*360/n;dots.push([Math.sin(lat*R2),Math.cos(lat*R2),lon*R2])}}}
+/* state */
+let offH=0,sel=null,hover=null,view={lon:0,lat:18},target=null,dragging=null,lastDrag=0,ST={};
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const now=()=>Date.now()+offH*900e3;
+view.lon=sun(now()).lon-20;
+/* globe */
+const cv=$("globe"),fig=$("gfig"),ctx=cv.getContext("2d");let W=0,Hh=0,dpr=1;
+const rs=new ResizeObserver(()=>{dpr=Math.min(2,devicePixelRatio||1);W=fig.clientWidth;Hh=fig.clientHeight;cv.width=W*dpr;cv.height=Hh*dpr});rs.observe(fig);
+let col={};const readCol=()=>{const cs=getComputedStyle(document.body);col={ink:cs.color,bg:cs.backgroundColor,dark:document.documentElement.dataset.theme==="dark"||(document.documentElement.dataset.theme!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches)}};
+readCol();new MutationObserver(readCol).observe(document.documentElement,{attributes:true});matchMedia("(prefers-color-scheme: dark)").addEventListener("change",readCol);
+function proj(lat,lon){const p=lat*R2,l=lon*R2-view.lon*R2,p0=view.lat*R2,cp=Math.cos(p);
+  return{x:cp*Math.sin(l),y:Math.cos(p0)*Math.sin(p)-Math.sin(p0)*cp*Math.cos(l),z:Math.sin(p0)*Math.sin(p)+Math.cos(p0)*cp*Math.cos(l)}}
+let pinPos=[];
+function draw(ts){
+  if(!W){requestAnimationFrame(draw);return}
+  const t=now(),sp=sun(t),sl=Math.sin(sp.lat*R2),cl=Math.cos(sp.lat*R2),slon=sp.lon*R2;
+  if(target){view.lon+=(((target.lon-view.lon+540)%360)-180)*.08;view.lat+=(target.lat-view.lat)*.08;if(Math.abs(((target.lon-view.lon+540)%360)-180)<.1)target=null}
+  else if(!dragging&&!reduce&&ts-lastDrag>2500)view.lon+=.06;
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,Hh);
+  const R=Math.min(W*.46,Hh*.44),cx=W/2,cy=Hh*.47,dk=col.dark;
+  /* atmosphere + body */
+  let g=ctx.createRadialGradient(cx,cy,R*.9,cx,cy,R*1.16);g.addColorStop(0,dk?"rgba(255,216,74,.10)":"rgba(16,20,24,.06)");g.addColorStop(1,"rgba(0,0,0,0)");ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,R*1.16,0,7);ctx.fill();
+  g=ctx.createRadialGradient(cx-R*.35,cy-R*.4,R*.1,cx,cy,R);g.addColorStop(0,dk?"#1d2731":"#fbfcfd");g.addColorStop(1,dk?"#121a21":"#e9edf1");ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.fill();
+  /* dots bucketed by light */
+  const B=[[],[],[],[],[]],p0=view.lat*R2,sp0=Math.sin(p0),cp0=Math.cos(p0),vl=view.lon*R2;
+  for(const [s,c,l] of dots){const dl=l-vl,cdl=Math.cos(dl),z=sp0*s+cp0*c*cdl;if(z<=0)continue;
+    const x=c*Math.sin(dl),y=cp0*s-sp0*c*cdl,lit=s*sl+c*cl*Math.cos(l-slon);
+    const b=lit>.12?4:lit>.02?3:lit>-.06?2:lit>-.2?1:0;B[b].push(cx+x*R,cy-y*R,z)}
+  const pal=dk?["rgba(120,140,160,.35)","rgba(150,165,180,.5)","#ffd84a","#e9eef3","#ffffff"]:["rgba(91,102,114,.28)","rgba(91,102,114,.45)","#e0b000","#2a323a","#101418"];
+  B.forEach((a,i)=>{ctx.fillStyle=pal[i];ctx.beginPath();for(let k=0;k<a.length;k+=3){const sz=(1.1+a[k+2]*1.3)*(R/300);ctx.rect(a[k]-sz/2,a[k+1]-sz/2,sz,sz)}ctx.fill()});
+  /* sun overhead marker */
+  const sv=proj(sp.lat,sp.lon);if(sv.z>0){const x=cx+sv.x*R,y=cy-sv.y*R;ctx.fillStyle="rgba(255,216,74,.25)";ctx.beginPath();ctx.arc(x,y,R*.09,0,7);ctx.fill();ctx.fillStyle="#ffd84a";ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fill();ctx.strokeStyle="#101418";ctx.lineWidth=1.5;ctx.stroke()}
+  /* pins */
+  pinPos=[];const pulse=reduce?0:(ts/1400)%1;
+  for(const x of X){const v=proj(x.lat,x.lon);if(v.z<=0.05)continue;const px=cx+v.x*R,py=cy-v.y*R,k=(ST[x.id]||{}).k;pinPos.push({x,px,py});
+    if(k==="open"){if(pulse){ctx.strokeStyle="rgba(255,216,74,"+(1-pulse)+")";ctx.lineWidth=2;ctx.beginPath();ctx.arc(px,py,6+pulse*16,0,7);ctx.stroke()}
+      ctx.fillStyle="#ffd84a";ctx.beginPath();ctx.arc(px,py,6,0,7);ctx.fill();ctx.strokeStyle="#101418";ctx.lineWidth=1.8;ctx.stroke()}
+    else if(k==="lunch"){ctx.fillStyle=col.bg;ctx.beginPath();ctx.arc(px,py,5.5,0,7);ctx.fill();ctx.strokeStyle="#e0b000";ctx.lineWidth=3;ctx.stroke()}
+    else{ctx.fillStyle=dk?"#3a4652":"#aab3bc";ctx.beginPath();ctx.arc(px,py,4.5,0,7);ctx.fill()}}
+  const lab=hover||sel;
+  if(lab){const pp=pinPos.find(p=>p.x.id===lab);if(pp){const s=ST[lab],txt=pp.x.c+" · "+(s?s.label.split(" · ")[0]:"");ctx.font="700 13px Manrope,system-ui";const w=ctx.measureText(txt).width+16;
+    let lx=pp.px+12,ly=pp.py-30;if(lx+w>W-4)lx=pp.px-12-w;if(ly<4)ly=pp.py+12;
+    ctx.fillStyle=col.ink;ctx.beginPath();ctx.roundRect?ctx.roundRect(lx,ly,w,24,4):ctx.rect(lx,ly,w,24);ctx.fill();ctx.fillStyle=col.bg;ctx.fillText(txt,lx+8,ly+16.5)}}
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+cv.addEventListener("pointerdown",e=>{dragging={x:e.clientX,y:e.clientY,lon:view.lon,lat:view.lat};target=null;cv.setPointerCapture(e.pointerId)});
+cv.addEventListener("pointermove",e=>{const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+  if(dragging){const R=Math.min(W*.46,Hh*.44);view.lon=dragging.lon-(e.clientX-dragging.x)/R*57;view.lat=Math.max(-60,Math.min(60,dragging.lat+(e.clientY-dragging.y)/R*57));lastDrag=performance.now()}
+  let best=null,bd=16;for(const p of pinPos){const d=Math.hypot(p.px-mx,p.py-my);if(d<bd){bd=d;best=p.x.id}}hover=best});
+cv.addEventListener("pointerup",e=>{if(dragging&&Math.hypot(e.clientX-dragging.x,e.clientY-dragging.y)<4&&hover)pick(hover,false);dragging=null;lastDrag=performance.now()});
+cv.addEventListener("pointerleave",()=>{hover=null});
+function pick(id,scroll){sel=id;const x=X.find(e=>e.id===id);target={lon:x.lon,lat:Math.max(-40,Math.min(45,x.lat*.7))};
+  document.querySelectorAll("#rows tr").forEach(r=>r.classList.toggle("sel",r.dataset.id===id));if(scroll)$("gfig").scrollIntoView({behavior:reduce?"auto":"smooth",block:"center"})}
+/* board rows */
+$("rows").innerHTML=X.map(x=>`<tr data-id="${x.id}"><td><b>${x.n}</b></td><td>${x.c}</td><td class="num" data-c="lt"></td><td data-c="st"></td><td class="num" data-c="nx"></td><td class="num" data-c="hr"></td><td><button class="ghost show" data-go="${x.id}">Show on globe</button></td></tr>`).join("");
+$("rows").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b)pick(b.dataset.go,true)});
+$("tzName").textContent=localTZ.replace(/_/g," ");
+/* ribbon */
+$("tlbody").innerHTML=X.map(x=>`<div class="tlrow"><div class="nm">${x.c} <small>${x.n}</small></div><div class="track" data-tr="${x.id}"></div></div>`).join("")+'<div class="nowline" id="nowl"></div>';
+function dayStart(t){const p=parts(t,localTZ);return z2u(p.y,p.m,p.d,0,localTZ)}
+let dens=[],dayA=0;
+function ribbon(t){
+  const a=dayStart(t),b=dayStart(a+30*3600e3),span=b-a;dayA=a;
+  $("ticks").innerHTML=[0,3,6,9,12,15,18,21].map(h=>{const tt=a+h*3600e3;return `<span style="left:${(tt-a)/span*100}%">${W&&innerWidth<520?tShort.format(tt).replace(":00",""):tShort.format(tt)}</span>`}).join("").replace(/^<span style="left:0%">/,'<span style="left:0;transform:none">');
+  for(const x of X){const ss=(ST[x.id]||status(x,t)).ss;$("tlbody").querySelector(`[data-tr="${x.id}"]`).innerHTML=ss.filter(s=>s.b>a&&s.a<b).map(s=>{const l=Math.max(0,(s.a-a)/span),r=Math.min(1,(s.b-a)/span);return `<div class="seg${t>=s.a&&t<s.b?" on":""}" style="left:${l*100}%;width:${(r-l)*100}%" title="${tShort.format(s.a)} – ${tShort.format(s.b)}"></div>`}).join("")||(()=>{const p=parts(a+12*3600e3,x.tz),k=iso(p.y,p.m,p.d);return `<span class="tnote">${x.us&&USH.has(k)?"Closed for "+USH.get(k):"No session in this window"}</span>`})()}
+  const nl=$("nowl"),row=$("tlbody").querySelector(".track");const lx=row.offsetLeft+(t-a)/span*row.clientWidth;nl.style.left=lx+"px";
+  dens=[];const all=X.map(x=>(ST[x.id]||status(x,t)).ss);for(let i=0;i<=144;i++){const tt=a+i*600e3;dens.push([tt,all.filter(ss=>ss.some(s=>tt>=s.a&&tt<s.b)).length])}
+  let pk=dens.reduce((m,d)=>d[1]>m[1]?d:m,dens[0]);let pe=pk;for(const d of dens)if(d[0]>pk[0]&&d[1]===pk[1]&&d[0]-pe[0]<=600e3)pe=d;
+  $("peak").textContent=pk[1]?`Busiest stretch: ${pk[1]} markets trading at once, ${tShort.format(pk[0])} – ${tShort.format(pe[0]+600e3)} your time. A taller curve means more of the world's markets are live together.`:"No markets trade on this day.";
+  $("ribH").textContent=new Intl.DateTimeFormat(undefined,{weekday:"long",month:"long",day:"numeric"}).format(t)+": the trading day follows the sun";
+  drawDens(t);
+}
+const ds=$("dens");
+function drawDens(t){const Wd=ds.clientWidth,Hd=ds.clientHeight;if(!Wd||!dens.length)return;const span=dens[dens.length-1][0]-dens[0][0];
+  const row=$("tlbody").querySelector(".track"),x0=row.offsetLeft,ww=row.clientWidth,top=18,bot=Hd-6,mx=Math.max(...dens.map(d=>d[1]),1);
+  const X_=tt=>x0+(tt-dens[0][0])/span*ww,Y_=v=>bot-(v/mx)*(bot-top);
+  let d=`M${X_(dens[0][0])},${bot}`;dens.forEach(([tt,v],i)=>{d+=`L${X_(tt)},${Y_(v)}`;if(i<dens.length-1)d+=`L${X_(dens[i+1][0])},${Y_(v)}`});d+=`L${X_(dens[dens.length-1][0])},${bot}Z`;
+  const cur=dens.reduce((m,q)=>Math.abs(q[0]-t)<Math.abs(m[0]-t)?q:m,dens[0]);
+  const grid=[0,Math.round(mx/2),mx].map(v=>`<line x1="${x0}" x2="${x0+ww}" y1="${Y_(v)}" y2="${Y_(v)}" stroke="currentColor" stroke-opacity=".12"/><text x="${x0-8}" y="${Y_(v)+4}" text-anchor="end" font-size="12" fill="currentColor" fill-opacity=".6">${v}</text>`).join("");
+  ds.innerHTML=`${grid}<path d="${d}" fill="#ffd84a" stroke="#101418" stroke-width="1.2" stroke-linejoin="round"/><line x1="${X_(t)}" x2="${X_(t)}" y1="${top-10}" y2="${bot}" stroke="currentColor" stroke-width="2"/><text x="${Math.min(X_(t)+6,x0+ww-80)}" y="${top-2}" font-size="12" font-weight="700" fill="currentColor">${cur[1]} open now</text><text x="${x0-8}" y="${top-6}" text-anchor="end" font-size="12" fill="currentColor" fill-opacity=".6">markets</text>`;
+  ds.style.color="var(--ink)"}
+new ResizeObserver(()=>ribbon(now())).observe($("tlbody"));
+/* tick */
+function tick(){
+  const t=now();let open=0,nextEv=null;
+  for(const x of X){const s=status(x,t);ST[x.id]=s;if(s.k==="open")open++;if(s.until&&(!nextEv||s.until<nextEv.t))nextEv={t:s.until,x,s}}
+  $("nOpen").textContent=open;
+  $("headline").textContent=(open===17?"All seventeen":words[open])+(open===1?" of the world's 17 major stock markets is":" of the world's 17 major stock markets are")+(offH?" trading at that moment":" trading right now");
+  let sub="";if(nextEv){const tie=X.filter(x=>ST[x.id].until===nextEv.t&&ST[x.id].k===nextEv.s.k),nm=[...new Set(tie.map(x=>x.c))],list=nm.length>1?nm.slice(0,-1).join(", ")+" and "+nm[nm.length-1]:nm[0]+" ("+tie.map(x=>x.n).join(", ")+")";
+    const verb=nextEv.s.k==="open"?"close":nextEv.s.k==="lunch"?"reopen after lunch":"open";sub=`Next bell: ${list} ${nm.length>1?verb:verb+"s"} in ${dur(nextEv.t-t)}, at ${tShort.format(nextEv.t)} your time.`}
+  const ny=ST.nyse,np=parts(t,"America/New_York"),nk=iso(np.y,np.m,np.d);
+  if(USH.has(nk))sub+=` Wall Street is closed today for ${USH.get(nk)}.`;else if(USE[nk])sub+=" Wall Street closes early today, at 1:00 p.m. New York time.";
+  else if(ny.k==="open")sub+=` Wall Street is open for another ${dur(ny.until-t)}.`;
+  $("sub").textContent=sub;
+  $("clock").textContent=offH?tDay.format(t):tShort.format(t)+" "+(new Intl.DateTimeFormat(undefined,{timeZoneName:"short"}).formatToParts(t).find(p=>p.type==="timeZoneName")||{}).value;
+  $("when").textContent=offH?tFull.format(t):"Live";$("live").disabled=!offH;
+  for(const x of X){const s=ST[x.id],r=$("rows").querySelector(`tr[data-id="${x.id}"]`),p=parts(t,x.tz);
+    r.querySelector('[data-c="lt"]').textContent=hm(p.h*60+p.mi);
+    r.querySelector('[data-c="st"]').innerHTML=`<span class="pill p-${s.k}">${s.label}</span>`;
+    r.querySelector('[data-c="nx"]').textContent=s.until?s.nextTxt+" "+dur(s.until-t):"—";
+    const base=x.s==="b3"?[[600,off(Date.UTC(p.y,p.m-1,p.d,16),"America/New_York")===-4*3600e3?1020:1080]]:x.s;
+    r.querySelector('[data-c="hr"]').textContent=base.map(([a,b])=>hm(a)+"–"+hm(b)).join(", ")+(x.we?" · Sun–Thu":"");}
+  ribbon(t);
+}
+$("t").addEventListener("input",e=>{offH=+e.target.value;tick()});
+$("live").addEventListener("click",()=>{offH=0;$("t").value=0;tick()});
+tick();setInterval(tick,1000);
+}
+</script>
+</body>
+</html>
